@@ -14,16 +14,16 @@ import { useCurrentUser } from '@/lib/hooks';
 const initialValues = {
     requestedGuardId: '',
     guardId: '',
+    clientId: '',
     locationId: '',
     guardCategoryId: '',
     deploymentTill: '',
-
 };
 // Validation schema
 const validationSchema = Yup.object({
     //we will send guard id but show service number in the form
-
     guardId: Yup.string().required('Guard name is required'),
+    clientId: Yup.string().required('Client is required'),
     locationId: Yup.string().required('Location ID is required'),
     guardCategoryId: Yup.string().required('Assign category is required'), //sending guard category id but show guard category in the form
 });
@@ -36,7 +36,9 @@ const AssignGuardsForm = () => {
     const [clients, setClients] = useState([]);
     console.log(clients)
     const [selectedClient, setSelectedClient] = useState(null);
+    const [clientLocations, setClientLocations] = useState([]);
     const [selectedLocationId, setSelectedLocationId] = useState(null);
+    const [locationCategories, setLocationCategories] = useState([]);
     const [requestedGuards, setRequestedGuards] = useState([]);
     const [selectedRequestedGuard, setSelectedRequestedGuard] = useState(null);
     const [assignedGuardForLocation, setAssignedGuardForLocation] = useState([]);
@@ -80,17 +82,52 @@ const AssignGuardsForm = () => {
     }, [selectedGuardId]);
 
     useEffect(() => {
+        const fetchClientLocations = async () => {
+            if (selectedClient) {
+                try {
+                    const res = await userRequest.get(`/location/by-client/${selectedClient}`);
+                    setClientLocations(res.data.data);
+                } catch (error) {
+                    console.log(error);
+                    toast.error('Failed to fetch client locations');
+                }
+            } else {
+                setClientLocations([]);
+            }
+        };
+
+        fetchClientLocations();
+    }, [selectedClient]);
+
+    useEffect(() => {
+        const fetchLocationCategories = async () => {
+            if (selectedLocationId) {
+                try {
+                    const res = await userRequest.get(`/location/${selectedLocationId}/categories`);
+                    setLocationCategories(res.data);
+                } catch (error) {
+                    console.log(error);
+                    toast.error('Failed to fetch location categories');
+                }
+            } else {
+                setLocationCategories([]);
+            }
+        };
 
         const requestedGuardsByLocationId = async () => {
             try {
                 const res = await userRequest.get(`/location/requested-guards/${selectedLocationId}`);
                 setRequestedGuards(res.data.data);
-
             } catch (error) {
-                console.log(error)
+                console.log(error);
+                toast.error('Failed to fetch requested guards');
             }
+        };
+
+        if (selectedLocationId) {
+            fetchLocationCategories();
+            requestedGuardsByLocationId();
         }
-        selectedLocationId && requestedGuardsByLocationId();
     }, [selectedLocationId]);
 
 
@@ -98,10 +135,10 @@ const AssignGuardsForm = () => {
 
         const assignGuardsPayload = {
             guardId: values.guardId,
+            clientId: values.clientId,
             locationId: values.locationId,
             guardCategoryId: values.guardCategoryId,
-            requestedGuardId: selectedRequestedGuard?.id,
-            guardCategoryId: selectedRequestedGuard?.guardCategory?.id,
+            requestedGuardId: selectedRequestedGuard?.id
         }
 
         try {
@@ -209,6 +246,40 @@ const AssignGuardsForm = () => {
                                 <div className="grid grid-cols-2 gap-6">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Client
+                                        </label>
+                                        <div className="relative">
+                                            <Field
+                                                as="select"
+                                                name="clientId"
+                                                onChange={(e) => {
+                                                    const clientId = e.target.value;
+                                                    setFieldValue('clientId', clientId);
+                                                    setSelectedClient(clientId);
+                                                    setFieldValue('locationId', ''); // Reset location when client changes
+                                                    setFieldValue('guardCategoryId', ''); // Reset category when client changes
+                                                }}
+                                                className={`w-full px-4 py-3 bg-formBgLightBlue border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none ${errors.clientId && touched.clientId
+                                                    ? 'border-red-500'
+                                                    : 'border-gray-200'
+                                                    }`}
+                                            >
+                                                <option value="">Select Client</option>
+                                                {clients?.map((client) => (
+                                                    <option key={client.id} value={client.id}>
+                                                        {client.companyName}
+                                                    </option>
+                                                ))}
+                                            </Field>
+                                            <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                                            {errors.clientId && touched.clientId && (
+                                                <div className="text-red-500 text-sm mt-1">{errors.clientId}</div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
                                             SERVICE. No.
                                         </label>
                                         <div className="relative">
@@ -219,16 +290,6 @@ const AssignGuardsForm = () => {
                                                     const guardId = e.target.value;
                                                     setFieldValue('guardId', guardId);
                                                     setSelectedGuardId(guardId);
-
-                                                    if (guardId) {
-                                                        // Find the selected guard and set the guardId field
-                                                        const selectedGuard = guards.find(guard => guard.id === guardId);
-                                                        if (selectedGuard) {
-                                                            setFieldValue('guardId', selectedGuard.id);
-                                                        }
-                                                    } else {
-                                                        setFieldValue('guardId', '');
-                                                    }
                                                 }}
                                                 className={`w-full px-4 py-3 bg-formBgLightBlue border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none ${errors.guardId && touched.guardId
                                                     ? 'border-red-500'
@@ -335,13 +396,14 @@ const AssignGuardsForm = () => {
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                                                <label className="block text-sm font-medium text-gray-700 mb-2">
                                             Assign category
                                         </label>
                                         <div className="relative">
                                             <Field
                                                 as="select"
                                                 name="guardCategoryId"
+                                                disabled={!values.locationId}
                                                 onChange={(e) => {
                                                     const guardCategoryId = e.target.value;
                                                     setFieldValue('guardCategoryId', guardCategoryId);
@@ -353,12 +415,36 @@ const AssignGuardsForm = () => {
                                                 className={`w-full px-4 py-3 bg-formBgLightBlue border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none ${errors.guardCategoryId && touched.guardCategoryId
                                                     ? 'border-red-500'
                                                     : 'border-gray-200'
-                                                    }`}
+                                                    } ${!values.locationId ? 'opacity-50 cursor-not-allowed' : ''}`}
                                             >
-                                                <option value="">Select</option>
-                                                {requestedGuards.map((requestedGuard) => (
-                                                    <option key={requestedGuard.guardCategory.id} value={requestedGuard.guardCategory.id}>
-                                                        {requestedGuard.guardCategory.categoryName}
+                                                <option value="">Select Category</option>
+                                                {locationCategories.map((category) => (
+                                                    <option key={category.id} value={category.id}>
+                                                        {category.categoryName}
+                                                    </option>
+                                                ))}
+                                            </Field>
+                                            <Field
+                                                as="select"
+                                                name="guardCategoryId"
+                                                disabled={!values.locationId}
+                                                onChange={(e) => {
+                                                    const guardCategoryId = e.target.value;
+                                                    setFieldValue('guardCategoryId', guardCategoryId);
+
+                                                    // Find the selected requested guard
+                                                    const selectedGuard = requestedGuards.find(guard => guard.guardCategory.id === guardCategoryId);
+                                                    setSelectedRequestedGuard(selectedGuard);
+                                                }}
+                                                className={`w-full px-4 py-3 bg-formBgLightBlue border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none ${errors.guardCategoryId && touched.guardCategoryId
+                                                    ? 'border-red-500'
+                                                    : 'border-gray-200'
+                                                    } ${!values.locationId ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                            >
+                                                <option value="">Select Category</option>
+                                                {locationCategories.map((category) => (
+                                                    <option key={category.id} value={category.id}>
+                                                        {category.categoryName}
                                                     </option>
                                                 ))}
                                             </Field>

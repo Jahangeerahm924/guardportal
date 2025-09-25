@@ -3,8 +3,8 @@ import {
     UseGuards,
     Req,
     Query,
-  } from '@nestjs/common';
-  import { GuardService } from './guard.service';
+} from '@nestjs/common';
+import { GuardService } from './guard.service';
 import { CreateGuardDto } from './dto/create-guard-dto';
 import { UpdateGuardDto } from './dto/update-guard-dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -15,6 +15,7 @@ import { GetOrganizationId } from 'src/common/decorators/get-organization-Id.dec
 import { ResponseMessage } from 'src/common/decorators/response-message.decorator';
 import { AssignGuardDto } from './dto/assigned-guard-dto';
 import { RolesEnum } from 'src/common/enums/roles-enum';
+import { ServiceNumberResponseDto } from './dto/service-number-response.dto';
   
 @ApiTags("Guards")
 @Controller('guards')
@@ -85,29 +86,46 @@ export class GuardController {
   @Post('assign-guard')
   @ApiBearerAuth('jwt')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles("organizationAdmin")
+  @Roles(RolesEnum.organizationAdmin)
   @ResponseMessage('Guard assigned successfully')
-  assignGuardToLocation(@Body() dto: AssignGuardDto, @GetOrganizationId()  organizationId : string ) {
-    return this.guardService.assignGuard(dto,organizationId);
+  assignGuardToLocation(
+    @Body() dto: AssignGuardDto, 
+    @GetOrganizationId() organizationId: string
+  ) {
+    return this.guardService.assignGuard(dto, organizationId);
   }
 
   @Get('assigned-guard/:guardId')
   @ApiBearerAuth('jwt')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles("organizationAdmin")
+  @Roles(RolesEnum.organizationAdmin)
   @ResponseMessage('Assigned Guard fetched successfully')
-  getAssignedGuardByGuardId(@Param("guardId") guardId: string, @GetOrganizationId() organizationId : string ) {
+  getAssignedGuardByGuardId(
+    @Param('guardId') guardId: string,
+    @GetOrganizationId() organizationId: string
+  ) {
     return this.guardService.getAssignedGuardByGuardId(guardId, organizationId);
   }
+  
+  @Get('service-numbers')
+  @ApiBearerAuth('jwt')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolesEnum.organizationAdmin)
+  @ResponseMessage('Guard service numbers fetched successfully')
+  getServiceNumbers(
+    @GetOrganizationId() organizationId: string
+  ): Promise<ServiceNumberResponseDto[]> {
+    return this.guardService.getServiceNumbers(organizationId);
+  }
 
-
-  //# SPECIAL APIS
   @Get('with/assigned-locations')
   @ApiBearerAuth('jwt')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolesEnum.organizationAdmin)
   @ResponseMessage('Guards fetched successfully')
-  findGuardsWithAssignedLocations(@GetOrganizationId() organizationId : string ) {
+  findGuardsWithAssignedLocations(
+    @GetOrganizationId() organizationId: string
+  ) {
     return this.guardService.findGuardsWithAssignedLocations(organizationId);
   }
   //#endregion

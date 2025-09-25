@@ -344,4 +344,38 @@ export class LocationService {
       handlePrismaError(error);
     }
   }
+
+  async getLocationCategories(id: string, organizationId: string) {
+    try {
+      const location = await this.prisma.location.findUnique({
+        where: { id, organizationId },
+        select: {
+          requestedGuards: {
+            select: {
+              guardCategory: {
+                select: {
+                  id: true,
+                  categoryName: true
+                }
+              }
+            }
+          }
+        }
+      });
+
+      if (!location) {
+        throw new NotFoundException('Location not found');
+      }
+
+      // Extract unique categories
+      const categories = [...new Set(location.requestedGuards.map(rg => ({
+        id: rg.guardCategory.id,
+        categoryName: rg.guardCategory.categoryName
+      })))];      
+
+      return categories;
+    } catch (error) {
+      handlePrismaError(error);
+    }
+  }
 }

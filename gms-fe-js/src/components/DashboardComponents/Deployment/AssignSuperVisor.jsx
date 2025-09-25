@@ -12,8 +12,9 @@ import { useCurrentUser } from '@/lib/hooks';
 const AssignSuperVisor = () => {
     const { user } = useCurrentUser();
 
-    const [allSupervisors, setAllSupervisors] = useState([]);
+    const [serviceNumbers, setServiceNumbers] = useState([]);
     const [selectedSupervisorId, setSelectedSupervisorId] = useState('');
+    const [supervisorName, setSupervisorName] = useState('');
     const [clients, setClients] = useState([]);
     const [selectedClient, setSelectedClient] = useState(null);
     const [assignedSupervisor, setAssignedSupervisor] = useState(null);
@@ -54,13 +55,13 @@ const AssignSuperVisor = () => {
 
     useEffect(() => {
 
-        //getting all supervisors
-        const getSupervisor = async () => {
+        const getServiceNumbers = async () => {
             try {
-                const res = await userRequest.get("/employee/get/supervisors");
-                setAllSupervisors(res.data.data);
+                const res = await userRequest.get("/guards/service-numbers");
+                setServiceNumbers(res.data.data);
             } catch (error) {
                 console.log(error);
+                toast.error('Failed to fetch service numbers');
             }
         }
 
@@ -81,14 +82,14 @@ const AssignSuperVisor = () => {
             setAssignedSupervisor(res.data.data);
         }
 
-        getSupervisor();
+        getServiceNumbers();
         getClients();
         selectedSupervisorId && getAssignedSupervisor();
 
     }, [selectedSupervisorId])
 
     const getSelectedSupervisorName = () => {
-        const supervisor = allSupervisors.find(supervisor => supervisor.id === selectedSupervisorId);
+        const supervisor = serviceNumbers.find(supervisor => supervisor.id === selectedSupervisorId);
         return supervisor?.fullName || "Select Service No.";
     }
 
@@ -219,19 +220,23 @@ const AssignSuperVisor = () => {
                                                 onChange={(e) => {
                                                     const selectedId = e.target.value;
                                                     setSelectedSupervisorId(selectedId);
-
                                                     setFieldValue('employeeId', selectedId);
-
-
-
+                                                    
+                                                    // Update supervisor name
+                                                    const selectedSupervisor = serviceNumbers.find(s => s.id === selectedId);
+                                                    setSupervisorName(selectedSupervisor?.fullName || '');
                                                 }}
                                                 className={`w-full px-4 py-3 bg-formBgLightBlue border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none ${errors.employeeId && touched.employeeId
                                                     ? 'border-red-500'
                                                     : 'border-gray-200'
                                                     }`}
                                             >
-                                                <option value="">Select</option>
-                                                {/* showing employee service number but sending supervisor employee id     */}
+                                                <option value="">Select Service No.</option>
+                                                {serviceNumbers.map((guard) => (
+                                                    <option key={guard.id} value={guard.id}>
+                                                        {guard.serviceNumber}
+                                                    </option>
+                                                ))}
                                                 {allSupervisors?.map((supervisor) => (
                                                     <option key={supervisor.id} value={supervisor.id}>{supervisor.serviceNumber}</option>
                                                 ))}

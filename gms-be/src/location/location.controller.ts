@@ -92,4 +92,13 @@ export class LocationController {
   getRequestedGuardsByLocation(@Param("locationId") locationId: string ) {
     return this.locationService.getRequestedGuardsByLocationId(locationId);
   }
+
+  @Get(':id/categories')
+  @ApiBearerAuth('jwt')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolesEnum.organizationAdmin)
+  @ResponseMessage('Location categories fetched successfully')
+  getLocationCategories(@Param('id') id: string, @GetOrganizationId() organizationId: string) {
+    return this.locationService.getLocationCategories(id, organizationId);
+  }
 }
