@@ -170,19 +170,20 @@ const EmployeeBioMetric = ({ onNext, onPrevious, onComplete, onSave, initialData
         // Check if any biometric data is uploaded
         const hasAnyBiometricData = Object.values(uploadedFiles).some(value => value !== null && value !== '');
 
-        // If no biometric data, create empty biometric object
-        let formattedData;
-        if (!hasAnyBiometricData) {
-            formattedData = { biometric: null };
-        } else {
-            formattedData = formatBiometricData(uploadedFiles, false);
-        }
+        // Always create a biometric object, even if empty
+        const formattedData = hasAnyBiometricData 
+            ? formatBiometricData(uploadedFiles, false)
+            : { biometric: undefined };
 
         console.log('Final biometric formattedData:', formattedData);
         console.log('=== END DEBUG ===');
 
+        // Save the data (if any) and continue
+        if (hasAnyBiometricData && onSave) {
+            onSave('bio-metric', formattedData);
+        }
         if (onComplete) {
-            onComplete(formattedData);
+            onComplete();
         }
     };
 
@@ -234,7 +235,7 @@ const EmployeeBioMetric = ({ onNext, onPrevious, onComplete, onSave, initialData
             {/* Header */}
             <div className="mb-8">
                 <aside className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-semibold text-gray-900">Bio-Metric</h2>
+                    <h2 className="text-xl font-semibold text-gray-900">Bio-Metric (Optional)</h2>
                     <div className="text-sm text-gray-500">Step 8 of 8</div>
                 </aside>
                 <div className="w-full bg-gray-200 rounded-full h-2">
@@ -315,14 +316,14 @@ const EmployeeBioMetric = ({ onNext, onPrevious, onComplete, onSave, initialData
                     onClick={handleCancel}
                     className="px-8 py-3 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500"
                 >
-                    Cancel
+                    Previous
                 </button>
                 <button
                     type="button"
                     onClick={handleContinue}
                     className="px-8 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                    Complete Registration
+                    {Object.values(uploadedFiles).some(value => value) ? "Complete with Biometric" : "Skip Biometric"}
                 </button>
             </div>
         </div>

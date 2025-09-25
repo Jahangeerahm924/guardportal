@@ -54,11 +54,11 @@ const EmployeeReferences = ({ onNext, onPrevious, initialData = {} }) => {
     const createValidationSchema = () => {
         const schema = {};
         references.forEach((_, index) => {
-            schema[`reference_${index}_fullName`] = Yup.string().required('Full Name is required');
-            schema[`reference_${index}_fatherName`] = Yup.string().required("Father's Name is required");
+            // Make all fields optional
+            schema[`reference_${index}_fullName`] = Yup.string();
+            schema[`reference_${index}_fatherName`] = Yup.string();
             schema[`reference_${index}_cnicNumber`] = Yup.string()
-                .matches(/^\d{5}-\d{7}-\d{1}$/, 'CNIC format should be 12345-1234567-1')
-                .required('CNIC Number is required');
+                .matches(/^\d{5}-\d{7}-\d{1}$/, 'CNIC format should be 12345-1234567-1');
             schema[`reference_${index}_contactNumber`] = Yup.string()
                 .matches(/^[\+]?[0-9]{10,15}$/, 'Invalid contact number');
             schema[`reference_${index}_relationship`] = Yup.string();
@@ -207,6 +207,14 @@ const EmployeeReferences = ({ onNext, onPrevious, initialData = {} }) => {
     };
 
     const handleSubmit = (values) => {
+        // If no references, continue without data
+        if (references.length === 0) {
+            if (onNext) {
+                onNext({ references: undefined });
+            }
+            return;
+        }
+
         // Transform form values back to references array
         const referencesData = references.map((_, index) => ({
             fullName: values[`reference_${index}_fullName`] || '',
@@ -221,7 +229,7 @@ const EmployeeReferences = ({ onNext, onPrevious, initialData = {} }) => {
         }));
 
         const formData = {
-            references: referencesData
+            references: referencesData.length > 0 ? referencesData : undefined
         };
 
         console.log('Employee References Information:', formData);
@@ -459,12 +467,12 @@ const EmployeeReferences = ({ onNext, onPrevious, initialData = {} }) => {
                                     </h3>
                                     <div className="mt-2 text-sm text-blue-700">
                                         <ul className="list-disc pl-5 space-y-1">
-                                            <li>Provide at least one reference</li>
-                                            <li>References should know you personally</li>
-                                            <li>Include accurate contact information</li>
-                                            <li>Ensure references are available for verification</li>
+                                            <li>References are optional but recommended</li>
+                                            <li>If providing references, they should know you personally</li>
+                                            <li>Include accurate contact information when provided</li>
+                                            <li>Ensure references are available for verification if provided</li>
                                             <li>Avoid using family members as references if possible</li>
-                                            <li>Upload clear images of CNIC front and back for each reference</li>
+                                            <li>If providing references, upload clear images of CNIC front and back</li>
                                         </ul>
                                     </div>
                                 </div>
